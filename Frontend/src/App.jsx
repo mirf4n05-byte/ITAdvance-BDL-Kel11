@@ -7,6 +7,7 @@ import PreferencesPage from './pages/PreferencesPage'
 import DashboardPage from './pages/DashboardPage'
 import SchedulePage from './pages/SchedulePage'
 import CareerPage from './pages/CareerPage'
+import MateriDetailPage from './pages/MateriDetailPage'
 
 function App() {
   return (
@@ -18,6 +19,7 @@ function App() {
         <Route path="/preferensi" element={<ProtectedRoute><PreferencesPage /></ProtectedRoute>} />
         <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
         <Route path="/jadwal" element={<ProtectedRoute><SchedulePage /></ProtectedRoute>} />
+        <Route path="/materi/:id" element={<ProtectedRoute><MateriDetailPage /></ProtectedRoute>} />
         <Route path="/karier" element={<ProtectedRoute><CareerPage /></ProtectedRoute>} />
       </Routes>
     </BrowserRouter>
