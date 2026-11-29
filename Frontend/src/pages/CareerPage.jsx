@@ -20,19 +20,26 @@ function CareerPage() {
   const doneCount = items.filter((it) => pick(it, 'status') === 'SELESAI').length
   const percent = items.length ? Math.round((doneCount / items.length) * 100) : 0
 
-  const load = async () => {
-    try {
-      const res = await getRoadmap()
-      setItems(res.data.roadmap || [])
-    } catch (err) {
-      setError(err.response?.data?.message || err.message || 'Gagal memuat roadmap.')
-    } finally {
-      setLoading(false)
-    }
+  const fetchRoadmap = async () => {
+    const res = await getRoadmap()
+    return res.data.roadmap || []
   }
 
   useEffect(() => {
-    load()
+    let active = true
+    fetchRoadmap()
+      .then((data) => {
+        if (active) setItems(data)
+      })
+      .catch((err) => {
+        if (active) setError(err.response?.data?.message || err.message || 'Gagal memuat roadmap.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
   }, [])
 
   const handleToggle = async (it) => {
@@ -41,7 +48,7 @@ function CareerPage() {
     const done = pick(it, 'status') === 'SELESAI'
     try {
       await updateChecklist(id, done ? 'BELUM' : 'SELESAI')
-      await load()
+      setItems(await fetchRoadmap())
     } catch (err) {
       setError(err.response?.data?.message || err.message || 'Gagal memperbarui status.')
     }
@@ -103,7 +110,7 @@ function CareerPage() {
           <div className="navbar-nav ms-auto align-items-center">
             <Link className="nav-link" to="/dashboard">Dashboard</Link>
             <Link className="nav-link" to="/jadwal">Jadwal</Link>
-            <Link className="nav-link" to="/karier">Karier</Link>
+            <Link className="nav-link active" to="/karier">Karier</Link>
             <Link className="nav-link" to="/preferensi">Preferensi</Link>
             <button className="btn btn-sm btn-light ms-2" onClick={handleLogout}>Keluar</button>
           </div>
@@ -111,7 +118,10 @@ function CareerPage() {
       </nav>
 
       <div className="container py-4" style={{ maxWidth: 800 }}>
-        <h2>Career Roadmap</h2>
+        <div className="d-flex justify-content-between align-items-center mb-3">
+          <h2 className="mb-0">Career Roadmap</h2>
+          <Link to="/cv" className="btn btn-primary">Buat CV Otomatis</Link>
+        </div>
 
         {error && <div className="alert alert-danger">{error}</div>}
         {message && <div className="alert alert-success">{message}</div>}
