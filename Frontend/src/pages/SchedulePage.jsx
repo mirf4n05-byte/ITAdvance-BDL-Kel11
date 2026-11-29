@@ -12,19 +12,26 @@ function SchedulePage() {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
 
-  const load = async () => {
-    try {
-      const res = await getSchedules()
-      setItems(res.data.jadwal || [])
-    } catch (err) {
-      setError(err.response?.data?.message || err.message || 'Gagal memuat jadwal.')
-    } finally {
-      setLoading(false)
-    }
+  const fetchJadwal = async () => {
+    const res = await getSchedules()
+    return res.data.jadwal || []
   }
 
   useEffect(() => {
-    load()
+    let active = true
+    fetchJadwal()
+      .then((data) => {
+        if (active) setItems(data)
+      })
+      .catch((err) => {
+        if (active) setError(err.response?.data?.message || err.message || 'Gagal memuat jadwal.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
   }, [])
 
   const handleGenerate = async () => {
@@ -34,7 +41,8 @@ function SchedulePage() {
     try {
       const res = await generateSchedule()
       setMessage(res.data.message || 'Jadwal berhasil dibuat.')
-      await load()
+      const data = await fetchJadwal()
+      setItems(data)
     } catch (err) {
       setError(err.response?.data?.message || err.message || 'Gagal membuat jadwal.')
     } finally {
@@ -46,7 +54,8 @@ function SchedulePage() {
     setError('')
     try {
       await completeSchedule(id)
-      await load()
+      const data = await fetchJadwal()
+      setItems(data)
     } catch (err) {
       setError(err.response?.data?.message || err.message || 'Gagal menandai selesai.')
     }
@@ -65,7 +74,7 @@ function SchedulePage() {
           <span className="navbar-brand fw-bold">ITAdvance</span>
           <div className="navbar-nav ms-auto align-items-center">
             <Link className="nav-link" to="/dashboard">Dashboard</Link>
-            <Link className="nav-link" to="/jadwal">Jadwal</Link>
+            <Link className="nav-link active" to="/jadwal">Jadwal</Link>
             <Link className="nav-link" to="/karier">Karier</Link>
             <Link className="nav-link" to="/preferensi">Preferensi</Link>
             <button className="btn btn-sm btn-light ms-2" onClick={handleLogout}>Keluar</button>
@@ -73,7 +82,7 @@ function SchedulePage() {
         </div>
       </nav>
 
-      <div className="container py-4" style={{ maxWidth: 800 }}>
+      <div className="container py-4" style={{ maxWidth: 860 }}>
         <div className="d-flex justify-content-between align-items-center mb-3">
           <h2 className="mb-0">Jadwal Belajar</h2>
           <button className="btn btn-primary" onClick={handleGenerate} disabled={generating}>
@@ -97,7 +106,7 @@ function SchedulePage() {
                   <th>Tanggal</th>
                   <th>Durasi</th>
                   <th>Status</th>
-                  <th></th>
+                  <th className="text-end">Aksi</th>
                 </tr>
               </thead>
               <tbody>
@@ -107,7 +116,11 @@ function SchedulePage() {
                   const done = status === 'SELESAI'
                   return (
                     <tr key={id}>
-                      <td>{pick(it, 'judul_materi')}</td>
+                      <td>
+                        <Link to={`/materi/${id}`} className="fw-semibold text-decoration-none">
+                          {pick(it, 'judul_materi')}
+                        </Link>
+                      </td>
                       <td>{String(pick(it, 'tanggal_jadwal') ?? '').slice(0, 10)}</td>
                       <td>{pick(it, 'durasi_jam')} jam</td>
                       <td>
@@ -116,13 +129,18 @@ function SchedulePage() {
                         </span>
                       </td>
                       <td className="text-end">
-                        <button
-                          className="btn btn-sm btn-outline-success"
-                          onClick={() => handleComplete(id)}
-                          disabled={done}
-                        >
-                          Tandai Selesai
-                        </button>
+                        <div className="d-inline-flex gap-2">
+                          <Link to={`/materi/${id}`} className="btn btn-sm btn-primary">
+                            Mulai Belajar
+                          </Link>
+                          <button
+                            className="btn btn-sm btn-outline-success"
+                            onClick={() => handleComplete(id)}
+                            disabled={done}
+                          >
+                            Tandai Selesai
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   )
